@@ -7,5 +7,8 @@ check_data.py
 This script checks that there are no missing values, values are numeric, elapsed timestamps are increasing, there are not any duplicate timestamps, and there are no gaps longer than a second. The data surprisingly passed all these checks making our job much easier.
 
 
-
-
+extract_features.py
+Does these things
+Headset: Average speed, speed variation, average rotation rate, rotation rate variation
+Left and controllers: Same as above
+Eyes: Average gaze change rate and gaze change rate variation
