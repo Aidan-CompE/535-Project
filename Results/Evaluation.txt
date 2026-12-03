@@ -1,0 +1,52 @@
+Identification evaluation
+
+- Four random forests were trained on the same 290 ten-second windows from
+  session 1 and evaluated on the same 290 windows from session 2. The ten
+  participants contributed 29 test windows each. Each model used 200 trees
+  and random seed 42.
+- The model inputs were speed, rotation, and gaze change summaries. Participant
+  IDs served as training labels. The constant-guess reference used the most
+  frequent training label and correctly guessed 29 of 290 test windows (10%).
+
+Sensor comparison
+
+Sensor group       Correct / 290    Accuracy    Macro F1
+Head motion            33            11.38%      0.110
+Controllers            44            15.17%      0.135
+Eye gaze               36            12.41%      0.120
+Combined               53            18.28%      0.167
+
+- Controllers performed best among the individual sensor groups. Combining
+  signals yielded nine additional correct predictions over controllers alone.
+- The combined model was 8.28 percentage points above the constant guess and
+  misidentified 237 of 290 windows. Macro F1 averages the F1 score equally
+  across the ten participants.
+
+Error analysis
+
+- The strongest combined-model result was participant 49, with 14 of 29
+  windows identified correctly (48.28%). Participant 52 had zero correct
+  predictions in 29 windows.
+- The most frequent misidentification was predicting participant 50 for
+  participant 56 (11 windows). The next was predicting participant 53 for
+  participant 47 (10 windows).
+- The confusion matrix shows counts, with actual participants on the rows and
+  predicted participants on the columns. Its outlined diagonal shows correct
+  predictions. The variation across participants is visible in the diagonal.
+
+Privacy interpretation
+
+- The result shows some ability to link sensor recordings to known participants
+  across sessions without supplying participant IDs as model inputs. The model
+  usually guessed incorrectly, and its success varied substantially by person.
+- The evaluation covers the ten known participants and one game. Windows from
+  the same session are related, so the 290 test windows represent ten people,
+  each observed repeatedly. Identification accuracy depends on this dataset,
+  the chosen features, the classifier, and the session split.
+
+Files
+
+- sensor_group_accuracy.png contains the accuracy comparison and guessing line.
+- combined_confusion_matrix.png contains the combined model's prediction counts.
+- participant_accuracy.csv contains correct and total counts for each participant
+  in each sensor group. Accuracy columns in the CSVs are fractions from 0 to 1.

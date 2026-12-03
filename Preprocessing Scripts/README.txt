@@ -12,3 +12,10 @@ Does these things
 Headset: Average speed, speed variation, average rotation rate, rotation rate variation
 Left and controllers: Same as above
 Eyes: Average gaze change rate and gaze change rate variation
+
+Verification
+Run python verify_project.py from the repository root to rebuild the outputs
+in a temporary folder. Each preprocessing script accepts --processed-dir.
+select_columns.py also accepts --original-dir. Use check_data.py --strict
+to stop on missing or invalid values, timestamp problems, or an unexpected
+file count. The checks cover both elapsed and absolute timestamps.

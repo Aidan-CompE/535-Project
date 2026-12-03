@@ -1,11 +1,17 @@
+import argparse
 import csv
 from pathlib import Path
 from datetime import datetime
 
-# Hardcoded paths. Changing folder tree could mess this up so be careful.
+# Default paths use the project folder regardless of the working directory.
 root = Path(__file__).resolve().parent.parent
-original = root / "Data" / "Original Data"
-processed = root / "Data" / "Processed Data"
+parser = argparse.ArgumentParser(description="Select the first five minutes shared by motion and gaze.")
+parser.add_argument("--original-dir", type=Path, default=root / "Data" / "Original Data")
+parser.add_argument("--processed-dir", type=Path, default=root / "Data" / "Processed Data")
+args = parser.parse_args()
+original, processed = args.original_dir, args.processed_dir
+if original.resolve() == processed.resolve():
+    parser.error("Choose a different folder for the processed data.")
 participants = [46, 47, 48, 49, 50, 51, 52, 53, 55, 56] # participant ID numbers
 
 

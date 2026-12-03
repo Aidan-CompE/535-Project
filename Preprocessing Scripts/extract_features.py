@@ -1,12 +1,15 @@
+import argparse
 import csv
 import math
 import statistics
 from datetime import datetime
 from pathlib import Path
 
-# Hardcoded paths
+# Default paths use the project folder regardless of the working directory.
 root = Path(__file__).resolve().parent.parent
-processed = root / "Data" / "Processed Data"
+parser = argparse.ArgumentParser(description="Extract movement and gaze features from ten-second windows.")
+parser.add_argument("--processed-dir", type=Path, default=root / "Data" / "Processed Data")
+processed = parser.parse_args().processed_dir
 participants = [46, 47, 48, 49, 50, 51, 52, 53, 55, 56]
 
 window_size = 10  # seconds

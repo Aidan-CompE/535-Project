@@ -1,0 +1,149 @@
+ECE535 technical project guide
+
+1. Research question and scope
+
+- Can a classifier identify which of ten known VR users produced a recording
+  on a different day? How does performance vary between head motion,
+  controllers, eye gaze, and their combination?
+- This repository uses the revised proposal and Scope.txt. The experiment
+  uses one VR game and data already collected by other researchers.
+- Identify means choosing the correct participant ID among the ten IDs
+  seen in training. The result measures recognition across sessions within
+  this dataset.
+
+2. Inputs and preprocessing
+
+- Data/Original Data has 40 input CSVs. Each of ten participants (46 through
+  53, 55, and 56) has two dated sessions, each with motion and eye-tracking
+  recordings. We selected these participants for availability of both
+  sessions and to avoid the early motion sampling issue documented by the
+  dataset authors.
+- select_columns.py finds the portion of each session where both streams
+  have recordings. It takes up to the first 300 seconds of that shared
+  interval, retains the timestamp and selected sensor columns, and writes
+  40 CSVs under Data/Processed Data.
+- The headset and controller streams contain XYZ position and orientation
+  quaternions. The gaze stream contains combined local gaze direction.
+  The timestamps provide a common time reference. Each stream contributes
+  observations within the same window boundaries.
+- check_data.py checks selected numeric values, elapsed and absolute
+  timestamps, duplicate or backward timestamps, and gaps over one second.
+  These checks establish basic file quality. Calibration and session effects
+  remain possible sources of variation.
+
+3. Features and learning
+
+- extract_features.py groups rows into full, nonoverlapping 10-second
+  windows. It discards a partial final window and skips a window with
+  fewer than two observations in either stream. The saved table has 29
+  windows per participant per session, or 580 rows across both sessions.
+  The five-minute clip ends before the 300-second cutoff, so the last
+  retained sample comes just before the end of the final ten-second bin.
+- For each of the headset and both controllers, calculate linear speed as
+  position change divided by elapsed time, and angular speed as orientation
+  change divided by elapsed time. For gaze, calculate the angle between
+  successive gaze directions divided by elapsed time. Linear speed uses
+  centimeters per second. Angular rates use radians per second.
+- Calculate the mean and sample standard deviation in each window. This
+  gives 4 head features, 8 controller features, and 2 gaze features.
+- In Data/Processed Data/features.csv, participant is the class to predict.
+  Session and window mark when a row was collected. Only the 14 sensor
+  features enter the model.
+- train_random_forest.py uses 200 trees with seed 42. Session 1 supplies
+  290 labeled training windows; the 290 session 2 windows are used for
+  testing. All four sensor groups receive the same split and model settings.
+- The constant-guess reference learns the most frequent training label and
+  predicts that label for every test window. Each participant has equal
+  representation, so the reference gets 29 of 290 correct (10%).
+
+4. Use the saved evidence
+
+- Results/random_forest_sensor_comparison.csv has the exact comparison
+  scores. The accuracy column is a fraction. Accuracy counts correct
+  windows divided by all test windows. Macro F1 averages the per-class
+  F1 scores with equal weight for each participant.
+- Results/sensor_group_accuracy.png compares the four models against the
+  10% reference. Head got 11.38%, controllers 15.17%, gaze 12.41%, and
+  combined 18.28%. Controllers ranked highest among the single groups.
+  Combined achieved 53 correct predictions, nine more than controllers.
+- Results/combined_confusion_matrix.png places actual IDs on rows and
+  predicted IDs on columns. The diagonal contains correct predictions.
+  Participant 49 had 14 correct windows out of 29, and participant 52
+  had zero. The most common error was labeling 56 as 50 (11 windows).
+- Results/participant_accuracy.csv gives the numerator and denominator for
+  each participant across all four models. The sensor prediction table
+  records the actual and predicted label for each test window, including
+  the combined model.
+- Results/Evaluation.txt covers the privacy interpretation and limitations.
+  Performance above the guessing reference suggests some identifying
+  information persists across sessions for these participants. The 237
+  combined-model errors and large differences between people show how
+  unreliable recognition was in this experiment.
+- Keep claims specific to the ten known participants, one VR game, and the
+  chosen features and split. Multiple windows from one session share
+  context. The test counts 290 windows from ten people. The comparisons
+  describe observed differences, with no statistical significance claim.
+- Discuss the engineering implication of treating motion and gaze as
+  potentially identifying data when deciding what a VR application records
+  or shares. The experiment estimates identification risk using sensor
+  comparisons. The report can explain that scope in the privacy section.
+
+5. Run or check the work
+
+- Use 64-bit Python 3.11. The verified run used Python 3.11.5 on Windows.
+  Install requirements.txt in a virtual environment. Python's csv,
+  datetime, math, and statistics modules handle data preparation.
+  scikit-learn 1.9.1 trains and scores the random forests. Matplotlib
+  3.11.2 makes the figures. NumPy 2.4.6 and SciPy 1.17.1 support the
+  numerical libraries.
+- Run the following from the repository root with that Python environment
+  active. The second command is a complete check using temporary outputs.
+
+python -m pip install -r requirements.txt
+python verify_project.py
+
+- To follow the steps individually, use the commands below. They write or
+  replace the generated files under Data/Processed Data and Results.
+  The --compare run trains all four models and supplies the evaluation inputs.
+
+python "Preprocessing Scripts/select_columns.py"
+python "Preprocessing Scripts/check_data.py" --strict
+python "Preprocessing Scripts/extract_features.py"
+python "Identification Scripts/train_random_forest.py" --compare
+python "Identification Scripts/evaluate_results.py"
+
+- The verifier checks all 40 raw CSVs against the publisher hashes in
+  Data/Recording Checksums.csv after normalizing Windows line endings.
+  It rebuilds the 40 processed files, the feature table, model scores
+  and predictions, and participant scores, then compares them with the
+  saved files. It also regenerates both charts. PNG appearance may vary
+  with the plotting environment. Use the numeric tables to check scores.
+- In the final check, all 40 rebuilt processed files agreed with the
+  saved files. The feature table matched within 1e-8, with a maximum
+  absolute difference of about 4.23e-9 in angular-rate summaries.
+  Both sets of features produced identical saved predictions and scores.
+  The participant table and both PNGs also matched byte for byte in the
+  tested Windows environment.
+
+6. References and handoff
+
+- Data source and license. Who Is Alyx? repository, CC BY-NC-SA 4.0.
+  https://github.com/cschell/who-is-alyx
+  The 40 checksums identify source objects at repository revision
+  5da510121f99fc8a6cc51e570770ca93e5745646. The dataset record provides
+  attribution. https://doi.org/10.5281/zenodo.8379914
+- Dataset paper. Rack, Fernando, Yalcin, Hotho, and Latoschik (2023).
+  Who is Alyx? A new behavioral biometric dataset for user identification
+  in XR. https://doi.org/10.3389/frvir.2023.1272234
+- Related research. Jarin, Duan, Trimananda, Cui, Elmalaki, and Markopoulou.
+  BehaVR: User Identification Based on VR Sensor Data. The proposal cites
+  the 2023 preprint. https://arxiv.org/abs/2308.07304
+  The 2025 published version is at https://doi.org/10.56553/popets-2025-0022
+  BehaVR motivates comparing which sensor groups can support identification
+  without explicit identifiers. It collected data across different VR
+  applications. Our data and results come from the Who Is Alyx? recordings
+  and this repository's separate-session experiment.
+- For the report and presentation, use your proposal's design goals to
+  organize the explanation. Walk through how a window becomes a feature
+  row, show the accuracy chart and confusion matrix, then discuss the
+  privacy implications and limits in your own words.
